@@ -1,0 +1,85 @@
+// use prisma-8
+
+capabilities {
+  +postgres15
+  +postgresDriver
+}
+
+enum WorkspaceStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model User {
+  id        String   @id @onCreate(cuid(2))
+  clerkId   String   @unique
+  email     String   @unique
+  name      String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @onUpdate(now())
+
+  workspaces   Workspace[]
+  agentPrompts AgentPrompt[]
+
+  @@rls
+}
+
+model Workspace {
+  id          String          @id @onCreate(cuid(2))
+  name        String
+  description String?
+  creatorId   String
+  clerkOrgId  String?
+  status      WorkspaceStatus @default(TODO)
+  position    Float           @default(0)
+  shareToken  String?         @unique
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @default(now()) @onUpdate(now())
+
+  creator      User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  doc          Doc?
+  canvas       Canvas?
+  agentPrompts AgentPrompt[]
+
+  @@rls
+}
+
+model Doc {
+  id          String   @id @onCreate(cuid(2))
+  workspaceId String   @unique
+  content     Json?
+  yjsState    Bytes?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @onUpdate(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@rls
+}
+
+model Canvas {
+  id          String   @id @onCreate(cuid(2))
+  workspaceId String   @unique
+  content     Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @onUpdate(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@rls
+}
+
+model AgentPrompt {
+  id          String   @id @onCreate(cuid(2))
+  ownerId     String
+  userId      String
+  workspaceId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id])
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@rls
+}
